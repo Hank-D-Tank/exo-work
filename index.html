@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clip-Path Slider</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      background: red;
+      color: #fff;
+      font-family: "Inter", sans-serif;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      will-change: transform;
+    }
+
+    .logo {
+      position: fixed;
+      top: 24px;
+      left: 30px;
+      z-index: 50;
+      display: flex;
+      line-height: 0;
+    }
+
+    .logo svg {
+      width: 48px;
+      height: auto;
+    }
+
+    footer {
+      position: fixed;
+      bottom: 26px;
+      right: 32px;
+      z-index: 50;
+    }
+
+    .counter {
+      display: flex;
+      align-items: baseline;
+      gap: 0.18em;
+      font-size: 14px;
+      letter-spacing: 0.05em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .count {
+      position: relative;
+      width: 2ch;
+      height: 16px;
+      overflow: hidden;
+    }
+
+    .count p {
+      position: absolute;
+      inset: 0;
+      line-height: 16px;
+      will-change: transform;
+    }
+
+    .counter .sep,
+    .counter .total {
+      opacity: 0.5;
+    }
+
+    .slider {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+    }
+
+    .bg {
+      position: absolute;
+      inset: 0;
+      clip-path: inset(0% 0% 0% 0%);
+      will-change: clip-path;
+    }
+
+    .bg::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to right, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0) 55%),
+        linear-gradient(to top, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0) 32%);
+    }
+
+    .frame {
+      position: absolute;
+      top: 46%;
+      left: 50%;
+      width: 22vw;
+      height: 27.5vw;
+      z-index: 2;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 40px 90px rgba(0, 0, 0, 0.35);
+    }
+
+    .frame-img {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      clip-path: inset(0% 0% 0% 0%);
+      will-change: clip-path;
+    }
+  </style>
+</head>
+
+<body>
+  <a class="logo" href="#" aria-label="Home">
+    <svg xmlns="http://www.w3.org/2000/svg" width="56" height="40" viewBox="0 0 56 40" fill="none">
+      <path
+        d="M43 0C50.1797 6.44277e-07 56 5.8203 56 13C56 20.1797 50.1797 26 43 26H34.4844L48.4844 40H31.5156L15.7578 24.2422C14.672 23.1564 14 21.6569 14 20C14 16.6863 16.6863 14 20 14H43C43.5523 14 44 13.5523 44 13C44 12.4477 43.5523 12 43 12H20C15.5817 12 12 15.5817 12 20C12 22.3901 13.0482 24.5347 14.71 26H14.6875L28.6875 40H20C8.95431 40 0 31.0457 0 20C0 8.95431 8.9543 0 20 0H43Z"
+        fill="#fff" />
+      <path d="M56 28V40H51.3125L39.3125 28H56Z" fill="#fff" />
+    </svg>
+  </a>
+
+  <div class="slider" id="slider">
+    <div class="frame" id="mainImg"></div>
+  </div>
+
+  <footer>
+    <div class="counter">
+      <div class="count" id="count"></div>
+      <p class="sep">/</p>
+      <p class="total" id="total"></p>
+    </div>
+  </footer>
+  <script>
+    const projects = [
+
+      "https://i.pinimg.com/736x/64/60/4c/64604c1697babb738b7b96f59ee370db.jpg",
+      "https://i.pinimg.com/1200x/fe/74/35/fe743573f488c70ec947c62b3452fd89.jpg",
+      "https://i.pinimg.com/736x/d5/5b/61/d55b61f58fcc405db2af0986eb6ec0fb.jpg",
+      "https://i.pinimg.com/736x/bc/47/df/bc47dfb7b870cf166fcf86be830f2fcc.jpg",
+      "https://i.pinimg.com/736x/fb/f1/2a/fbf12a814f34c9431d26753c3377a1d4.jpg",
+      "https://i.pinimg.com/736x/22/14/d9/2214d95ae42a5a8e39a25907e9cf2892.jpg",
+    ];
+    const N = projects.length;
+
+    const EASE = "power3.inOut";
+    const DUR = 1.25;
+
+    const $ = (id) => document.getElementById(id);
+    const slider = $("slider");
+    const mainBox = $("mainImg");
+    const countBox = $("count");
+
+    const pad = (n) => String(n).padStart(2, "0");
+
+    const OPEN = "inset(0% 0% 0% 0%)";
+    const FROM_BOTTOM = "inset(100% 0% 0% 0%)";
+    const FROM_TOP = "inset(0% 0% 100% 0%)";
+
+    const el = (tag, html) => Object.assign(document.createElement(tag), html != null ? { textContent: html } : {});
+    const pic = (url) => Object.assign(new Image(), { src: url });
+
+    function build(i, dir) {
+      const slide = el("div");
+      slide.className = "slide";
+
+      const bg = el("div");
+      bg.className = "bg";
+      bg.style.clipPath = dir ? (dir === 1 ? FROM_BOTTOM : FROM_TOP) : OPEN;
+      bg.appendChild(pic(projects[i]));
+      slide.appendChild(bg);
+
+      const wrap = el("div");
+      wrap.className = "frame-img";
+      wrap.style.clipPath = dir ? (dir === 1 ? FROM_TOP : FROM_BOTTOM) : OPEN;
+      wrap.appendChild(pic(projects[i]));
+
+      const c = el("p", pad(i + 1));
+      if (dir) gsap.set(c, { yPercent: dir * 110 });
+
+      return { slide, wrap, c };
+    }
+
+    function mount(s) {
+      slider.appendChild(s.slide);
+      mainBox.appendChild(s.wrap);
+      countBox.appendChild(s.c);
+      return s;
+    }
+
+    let cur = 0;
+    let busy = false;
+
+    $("total").textContent = pad(N);
+    let live = mount(build(0, 0));
+
+    function go(dir) {
+      if (busy) return;
+      busy = true;
+
+      const old = live;
+      cur = (cur + dir + N) % N;
+      const next = (live = mount(build(cur, dir)));
+
+      const newBg = next.slide.firstChild.firstChild;
+      const oldBg = old.slide.firstChild.firstChild;
+
+      gsap.set(newBg, { scale: 1.35 });
+      gsap.set(next.wrap.firstChild, { yPercent: -dir * 50 });
+
+      gsap
+        .timeline({
+          defaults: { duration: DUR, ease: EASE },
+          onComplete() {
+            [old.slide, old.wrap, old.c].forEach((e) => e.remove());
+            busy = false;
+          },
+        })
+        .to(next.slide.firstChild, { clipPath: OPEN }, 0)
+        .to(newBg, { scale: 1 }, 0)
+        .to(oldBg, { scale: 1.15 }, 0)
+        .to(next.wrap, { clipPath: OPEN }, 0)
+        .to(old.wrap.firstChild, { yPercent: dir * 50 }, 0)
+        .to(next.wrap.firstChild, { yPercent: 0 }, 0)
+        .to(old.c, { yPercent: -dir * 110 }, 0)
+        .to(next.c, { yPercent: 0 }, 0);
+    }
+
+    addEventListener(
+      "wheel",
+      (e) => {
+        e.preventDefault();
+        go(e.deltaY > 0 ? 1 : -1);
+      }
+    );
+  </script>
+</body>
+
+</html>
